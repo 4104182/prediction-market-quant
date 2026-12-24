@@ -236,7 +236,6 @@ def kelly_binary(
     your estimate that this side wins. With all-in cost ``c`` per share,
     ``f* = (p - c) / (1 - c)``. The applied fraction is
     ``min(1, fraction * max(0, f*))``. ``fraction=0.25`` is quarter Kelly.
-    Same formula as https://tools.stark-bot.com/polymarket-kelly-calculator
     """
     c = effective_buy_price(price, fee_rate, exponent, slippage, flat_fee_pct)
     p = _prob(probability)
@@ -427,8 +426,7 @@ def binary_arbitrage(
     slippage and pays exactly 1.00, so it is an arbitrage when the all-in pair
     cost is below 1. Sell side (optional bids): minting a YES+NO pair costs 1.00
     and selling both pays ``yes_bid + no_bid``; profitable when that exceeds 1
-    after costs. Same pair-cost math as
-    https://tools.stark-bot.com/polymarket-arbitrage-calculator
+    after costs.
     """
     yes_ask = _price(yes_ask, "yes_ask")
     no_ask = _price(no_ask, "no_ask")

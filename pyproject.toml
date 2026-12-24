@@ -14,7 +14,6 @@ keywords = ["prediction-markets", "polymarket", "kalshi", "kelly-criterion", "ar
 
 [project.urls]
 Homepage = "https://github.com/StaRKCrypto/prediction-market-quant"
-"Live scanner" = "https://tools.stark-bot.com/polymarket-live-scanner"
 
 [project.scripts]
 pmq = "prediction_market_quant.cli:main"

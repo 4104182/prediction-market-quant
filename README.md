@@ -105,8 +105,6 @@ The scanner reads active events from the public Polymarket Gamma API (`gamma-api
 
 Results use top-of-book prices and do not check depth. Treat them as candidates and read the resolution rules before acting.
 
-A browser version of the same scan is at [tools.stark-bot.com/polymarket-live-scanner](https://tools.stark-bot.com/polymarket-live-scanner).
-
 ## Formulas
 
 Prices `c` are in (0, 1). `p` is your probability estimate.
@@ -171,10 +169,6 @@ EV per dollar = p / c - 1
 Brier score = mean((p_i - o_i)^2)
 log loss = -mean(o_i log p_i + (1 - o_i) log(1 - p_i))
 ```
-
-## Related browser calculators
-
-The binary Kelly and YES/NO arbitrage formulas match the free calculators at [tools.stark-bot.com/polymarket-kelly-calculator](https://tools.stark-bot.com/polymarket-kelly-calculator) and [tools.stark-bot.com/polymarket-arbitrage-calculator](https://tools.stark-bot.com/polymarket-arbitrage-calculator).
 
 ## Disclaimer
 
