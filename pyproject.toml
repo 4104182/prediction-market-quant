@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "prediction-market-quant"
+version = "0.1.0"
+description = "Zero-dependency math for prediction markets: Kelly sizing, margin removal, arbitrage checks, certainty yield, EV and calibration, plus a read-only Polymarket scanner."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "StaRK Systems" }]
+keywords = ["prediction-markets", "polymarket", "kalshi", "kelly-criterion", "arbitrage"]
+
+[project.urls]
+Homepage = "https://github.com/StaRKCrypto/prediction-market-quant"
+"Live scanner" = "https://tools.stark-bot.com/polymarket-live-scanner"
+
+[project.scripts]
+pmq = "prediction_market_quant.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["python"]
