@@ -198,6 +198,8 @@ def certainty_candidates(
 
 def mispricing_candidates(events: Iterable[dict], use_fees: bool = True, min_outcomes: int = 3) -> List[dict]:
     """Check neg-risk events for buy-all-YES and sell-all-YES gaps after taker fees."""
+    if isinstance(min_outcomes, bool) or not isinstance(min_outcomes, int) or min_outcomes < 2:
+        raise ValueError("min_outcomes must be an integer >= 2")
     out: List[dict] = []
     for event in events:
         if not event.get("negRisk"):

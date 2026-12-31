@@ -146,6 +146,9 @@ function certaintyCandidates(events, { now = new Date(), minPrice = 0.95, maxPri
 }
 
 function mispricingCandidates(events, { useFees = true, minOutcomes = 3 } = {}) {
+  if (!Number.isInteger(minOutcomes) || minOutcomes < 2) {
+    throw new RangeError('minOutcomes must be an integer >= 2');
+  }
   const out = [];
   for (const event of events) {
     if (!event.negRisk) continue;

@@ -229,3 +229,11 @@ class TestPass3ScannerAndScanCliBounds(unittest.TestCase):
                     sys.stderr = old
                 self.assertEqual(code, 2, f"expected exit 2 for {args}, got {code}")
                 self.assertIn("error:", err.getvalue())
+
+
+class TestPass5MispricingMinOutcomesValidation(unittest.TestCase):
+    def test_rejects_invalid_min_outcomes(self):
+        for bad in (0, 1, -2, 2.5, True, False, "3"):
+            with self.subTest(min_outcomes=bad):
+                with self.assertRaises(ValueError):
+                    scanner.mispricing_candidates([], min_outcomes=bad)
