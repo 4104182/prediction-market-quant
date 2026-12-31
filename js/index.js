@@ -179,8 +179,6 @@ function kellyBinary({ price: p, probability, bankroll = 1, fraction = 1, feeRat
   const pr = prob(probability);
   bankroll = positive(bankroll, 'bankroll');
   fraction = nonneg(fraction, 'fraction');
-  tol = positive(tol, 'tol');
-  if (!Number.isInteger(maxIter) || maxIter < 1) throw new RangeError('maxIter must be a positive integer');
   const full = c < 1 ? (pr - c) / (1 - c) : -1;
   const applied = full > 0 ? Math.min(1, fraction * full) : 0;
   const stake = bankroll * applied;
@@ -290,6 +288,8 @@ function kellyMulti({ prices, probabilities, bankroll = 1, fraction = 1, feeRate
   }
   bankroll = positive(bankroll, 'bankroll');
   fraction = nonneg(fraction, 'fraction');
+  tol = positive(tol, 'tol');
+  if (!Number.isInteger(maxIter) || maxIter < 1) throw new RangeError('maxIter must be a positive integer');
   const costs = prices.map((p) => effectiveBuyPrice(p, { feeRate, exponent, slippage, flatFeePct }));
   const solved = kellyMultiSolve(costs, probs, tol, maxIter);
   const f = solved.f.map((x) => (x > 1e-7 ? x : 0));
