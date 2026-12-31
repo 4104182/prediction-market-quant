@@ -13,6 +13,8 @@ const GAMMA_EVENTS_URL = 'https://gamma-api.polymarket.com/events';
 const USER_AGENT = 'prediction-market-quant/0.1 (+https://github.com/StaRKCrypto/prediction-market-quant)';
 
 async function fetchEvents({ maxEvents = 500, pageSize = 100, baseUrl = GAMMA_EVENTS_URL, fetchImpl = fetch } = {}) {
+  if (!Number.isInteger(maxEvents) || maxEvents < 0) throw new RangeError('maxEvents must be a non-negative integer');
+  if (!Number.isInteger(pageSize) || pageSize < 1) throw new RangeError('pageSize must be a positive integer');
   const events = [];
   let offset = 0;
   while (events.length < maxEvents) {
@@ -73,7 +75,10 @@ function feeParams(market) {
   const sched = market.feeSchedule || {};
   const rate = num(sched.rate);
   const exponent = num(sched.exponent);
-  return { feeRate: rate || 0, exponent: exponent === null ? 1 : exponent };
+  return {
+    feeRate: rate !== null && rate >= 0 ? rate : 0,
+    exponent: exponent !== null && exponent >= 0 ? exponent : 1,
+  };
 }
 
 function tradable(m) {
