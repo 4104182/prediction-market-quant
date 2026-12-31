@@ -147,21 +147,25 @@ if __name__ == "__main__":
 
 class TestScannerDefensiveBounds(unittest.TestCase):
     def test_fee_params_rejects_negative_rate_and_exponent(self):
+        from prediction_market_quant import scanner as mod
+
         self.assertEqual(
-            s.fee_params({"feeSchedule": {"rate": -0.02, "exponent": -1}}),
+            mod.fee_params({"feeSchedule": {"rate": -0.02, "exponent": -1}}),
             {"fee_rate": 0.0, "exponent": 1.0},
         )
         self.assertEqual(
-            s.fee_params({"feeSchedule": {"rate": "0.02", "exponent": "2"}}),
+            mod.fee_params({"feeSchedule": {"rate": "0.02", "exponent": "2"}}),
             {"fee_rate": 0.02, "exponent": 2.0},
         )
 
     def test_fetch_events_rejects_invalid_limits(self):
+        from prediction_market_quant import scanner as mod
+
         for bad_max in (-1, True, False, 1.5):
             with self.subTest(max_events=bad_max):
                 with self.assertRaises(ValueError):
-                    s.fetch_events(max_events=bad_max)
+                    mod.fetch_events(max_events=bad_max)
         for bad_page in (0, -10, True, False, 2.5):
             with self.subTest(page_size=bad_page):
                 with self.assertRaises(ValueError):
-                    s.fetch_events(max_events=10, page_size=bad_page)
+                    mod.fetch_events(max_events=10, page_size=bad_page)
