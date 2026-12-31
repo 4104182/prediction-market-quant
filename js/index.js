@@ -354,7 +354,12 @@ function binaryArbitrage({ yesAsk, noAsk, stake = 1, feeRate = 0, exponent = 1, 
     fairYesProbability: yesAsk / pair,
     fairNoProbability: noAsk / pair,
   };
-  if (yesBid !== undefined && yesBid !== null && noBid !== undefined && noBid !== null) {
+  const hasYesBid = yesBid !== undefined && yesBid !== null;
+  const hasNoBid = noBid !== undefined && noBid !== null;
+  if (hasYesBid !== hasNoBid) {
+    throw new RangeError('yesBid and noBid must both be provided together');
+  }
+  if (hasYesBid) {
     const yb = price(yesBid, 'yesBid');
     const nb = price(noBid, 'noBid');
     const proceeds = sellProceeds(yb, opts) + sellProceeds(nb, opts);

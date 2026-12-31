@@ -159,7 +159,9 @@ def certainty_candidates(
             days = (end - now).total_seconds() / 86400.0
             if days <= 0.0 or days > max_days:
                 continue
-            liquidity = _num(m.get("liquidity")) or _num(m.get("liquidityNum")) or 0.0
+            raw_liquidity = _num(m.get("liquidity"))
+            raw_liquidity_num = _num(m.get("liquidityNum"))
+            liquidity = raw_liquidity if raw_liquidity is not None else (raw_liquidity_num if raw_liquidity_num is not None else 0.0)
             if liquidity < min_liquidity:
                 continue
             q = yes_quote(m)

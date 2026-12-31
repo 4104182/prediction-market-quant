@@ -248,3 +248,11 @@ class TestSolverBounds(unittest.TestCase):
             with self.subTest(fn="kelly_multi", max_iter=bad_iter):
                 with self.assertRaises(ValueError):
                     c.kelly_multi([0.4, 0.35, 0.3], [0.5, 0.3, 0.2], max_iter=bad_iter)
+
+
+class TestBinaryArbitrageSingleBid(unittest.TestCase):
+    def test_rejects_single_bid(self):
+        with self.assertRaises(ValueError):
+            c.binary_arbitrage(0.47, 0.50, yes_bid=0.46)
+        with self.assertRaises(ValueError):
+            c.binary_arbitrage(0.47, 0.50, no_bid=0.49)

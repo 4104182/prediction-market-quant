@@ -458,6 +458,8 @@ def binary_arbitrage(
         "fair_yes_probability": yes_ask / pair,
         "fair_no_probability": no_ask / pair,
     }
+    if (yes_bid is None) != (no_bid is None):
+        raise ValueError("yes_bid and no_bid must both be provided together")
     if yes_bid is not None and no_bid is not None:
         yb = _price(yes_bid, "yes_bid")
         nb = _price(no_bid, "no_bid")
