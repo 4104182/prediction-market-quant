@@ -124,6 +124,8 @@ function shinProbs(pis, beta, z) {
  * Two outcomes use the closed form of Strumbelj (2014); more use bisection.
  */
 function removeMarginShin(prices, { tol = 1e-12, maxIter = 200 } = {}) {
+  tol = positive(tol, 'tol');
+  if (!Number.isInteger(maxIter) || maxIter < 1) throw new RangeError('maxIter must be a positive integer');
   const pis = priceList(prices);
   const beta = pis.reduce((a, b) => a + b, 0);
   const n = pis.length;
@@ -286,6 +288,8 @@ function kellyMulti({ prices, probabilities, bankroll = 1, fraction = 1, feeRate
   }
   bankroll = positive(bankroll, 'bankroll');
   fraction = nonneg(fraction, 'fraction');
+  tol = positive(tol, 'tol');
+  if (!Number.isInteger(maxIter) || maxIter < 1) throw new RangeError('maxIter must be a positive integer');
   const costs = prices.map((p) => effectiveBuyPrice(p, { feeRate, exponent, slippage, flatFeePct }));
   const solved = kellyMultiSolve(costs, probs, tol, maxIter);
   const f = solved.f.map((x) => (x > 1e-7 ? x : 0));

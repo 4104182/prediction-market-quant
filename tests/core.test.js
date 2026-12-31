@@ -246,3 +246,15 @@ test('CLI rejects missing, blank, whitespace and non-finite numeric options', ()
     assert.match(res.stderr, /error:/, `expected error message for ${args.join(' ')}`);
   }
 });
+
+test('removeMarginShin and kellyMulti validate tol and maxIter', () => {
+  const mod = require('../js/index.js');
+  for (const badTol of [0, -1e-6, NaN, Infinity, true, false, '']) {
+    assert.throws(() => mod.removeMarginShin([0.55, 0.35, 0.25], { tol: badTol }), RangeError);
+    assert.throws(() => mod.kellyMulti({ prices: [0.4, 0.35, 0.3], probabilities: [0.5, 0.3, 0.2], tol: badTol }), RangeError);
+  }
+  for (const badIter of [0, -5, 1.5, NaN, Infinity, true, false, '10']) {
+    assert.throws(() => mod.removeMarginShin([0.55, 0.35, 0.25], { maxIter: badIter }), RangeError);
+    assert.throws(() => mod.kellyMulti({ prices: [0.4, 0.35, 0.3], probabilities: [0.5, 0.3, 0.2], maxIter: badIter }), RangeError);
+  }
+});
