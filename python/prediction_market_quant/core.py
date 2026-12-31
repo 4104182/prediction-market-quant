@@ -71,6 +71,8 @@ def _positive(x, name: str) -> float:
 
 
 def _price_list(xs: Sequence[float], name: str = "prices", min_len: int = 2) -> List[float]:
+    if isinstance(xs, (str, bytes)):
+        raise TypeError(f"{name} must be a sequence of numbers, not {type(xs).__name__}")
     xs = list(xs)
     if len(xs) < min_len:
         raise ValueError(f"{name} must contain at least {min_len} prices")
@@ -119,7 +121,10 @@ def effective_buy_price(
     exponent = _nonneg(exponent, "exponent")
     flat_fee_pct = _nonneg(flat_fee_pct, "flat_fee_pct")
     fee = fee_rate * (fill * (1.0 - fill)) ** exponent
-    return (fill + fee) * (1.0 + flat_fee_pct / 100.0)
+    out = (fill + fee) * (1.0 + flat_fee_pct / 100.0)
+    if not math.isfinite(out):
+        raise ValueError("effective buy price overflowed to a non-finite value")
+    return out
 
 
 def _sell_proceeds(bid: float, fee_rate: float, exponent: float, slippage: float, flat_fee_pct: float) -> float:
@@ -303,6 +308,9 @@ def kelly_multi(
     resulting stakes (fractional Kelly).
     """
     prices = _price_list(prices)
+    if isinstance(probabilities, (str, bytes)):
+        raise TypeError(f"probabilities must be a sequence of numbers, not {type(probabilities).__name__}")
+    probabilities = list(probabilities)
     if len(probabilities) != len(prices):
         raise ValueError("probabilities must have the same length as prices")
     probs = [_prob(p, f"probabilities[{i}]") for i, p in enumerate(probabilities)]
@@ -554,12 +562,16 @@ def certainty_yield(
     days = _positive(days_to_resolution, "days_to_resolution")
     r = (1.0 - c) / c
     gross = (1.0 - float(entry_price)) / float(entry_price)
+    try:
+        compound_apy = (1.0 + r) ** (365.0 / days) - 1.0
+    except OverflowError:
+        compound_apy = float("inf")
     return {
         "effective_price": c,
         "gross_return": gross,
         "net_return": r,
         "simple_apr": r * 365.0 / days,
-        "compound_apy": (1.0 + r) ** (365.0 / days) - 1.0,
+        "compound_apy": compound_apy,
         "break_even_win_rate": c,
         "losses_per_win": c / (1.0 - c) if c < 1.0 else float("inf"),
     }
@@ -606,6 +618,8 @@ def break_even_win_rate(
 
 
 def _check_forecasts(predictions: Sequence[float], outcomes: Sequence[float]):
+    if isinstance(predictions, (str, bytes)) or isinstance(outcomes, (str, bytes)):
+        raise TypeError("predictions and outcomes must be sequences of numbers, not strings or bytes")
     ps = [_prob(p, f"predictions[{i}]") for i, p in enumerate(predictions)]
     os_: List[float] = []
     for i, o in enumerate(outcomes):

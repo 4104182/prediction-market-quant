@@ -256,3 +256,35 @@ class TestBinaryArbitrageSingleBid(unittest.TestCase):
             c.binary_arbitrage(0.47, 0.50, yes_bid=0.46)
         with self.assertRaises(ValueError):
             c.binary_arbitrage(0.47, 0.50, no_bid=0.49)
+
+
+class TestPass4CoreOverflowAndSequenceParity(unittest.TestCase):
+    def test_certainty_yield_overflow_returns_inf_not_crash(self):
+        out = c.certainty_yield(0.001, 0.01)
+        self.assertTrue(math.isinf(out["compound_apy"]) and out["compound_apy"] > 0)
+
+    def test_sequence_helpers_reject_strings_and_bytes(self):
+        with self.assertRaises(TypeError):
+            c.kelly_multi([0.4, 0.6], "10")
+        with self.assertRaises(TypeError):
+            c.kelly_multi([0.4, 0.6], b"10")
+        with self.assertRaises(TypeError):
+            c.brier_score([0.2, 0.8], "01")
+        with self.assertRaises(TypeError):
+            c.log_loss([0.2, 0.8], "01")
+        with self.assertRaises(TypeError):
+            c.calibration_table([0.2, 0.8], "01")
+        with self.assertRaises(TypeError):
+            c.implied_probabilities("0")
+
+    def test_kelly_multi_accepts_generator_probabilities(self):
+        out = c.kelly_multi([0.4, 0.6], (x for x in (0.5, 0.5)))
+        self.assertEqual(len(out["legs"]), 2)
+
+    def test_effective_buy_price_overflow_raises(self):
+        with self.assertRaises(ValueError):
+            c.effective_buy_price(0.5, fee_rate=1e308, flat_fee_pct=1e308)
+        with self.assertRaises(ValueError):
+            c.certainty_yield(0.5, 30, fee_rate=1e308, flat_fee_pct=1e308)
+        with self.assertRaises(ValueError):
+            c.kelly_binary(0.5, 0.8, fee_rate=1e308, flat_fee_pct=1e308)

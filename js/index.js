@@ -82,7 +82,9 @@ function effectiveBuyPrice(p, { feeRate = 0, exponent = 1, slippage = 0, flatFee
   const fill = p + slippage;
   if (fill >= 1) throw new RangeError('price + slippage must be below 1');
   const fee = nonneg(feeRate, 'feeRate') * Math.pow(fill * (1 - fill), nonneg(exponent, 'exponent'));
-  return (fill + fee) * (1 + nonneg(flatFeePct, 'flatFeePct') / 100);
+  const out = (fill + fee) * (1 + nonneg(flatFeePct, 'flatFeePct') / 100);
+  if (!Number.isFinite(out)) throw new RangeError('effective buy price overflowed to a non-finite value');
+  return out;
 }
 
 function sellProceeds(bid, { feeRate = 0, exponent = 1, slippage = 0, flatFeePct = 0 } = {}) {

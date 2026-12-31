@@ -328,3 +328,11 @@ test('parseTime, jsonList and scan CLI validate edge cases', () => {
     assert.match(res.stderr, /error:/, `expected error message for ${args.join(' ')}`);
   }
 });
+
+test('effectiveBuyPrice rejects overflow to Infinity preventing NaN downstream', () => {
+  assert.throws(() => q.effectiveBuyPrice(0.5, { feeRate: 1e308, flatFeePct: 1e308 }), RangeError);
+  assert.throws(() => q.certaintyYield({ entryPrice: 0.5, daysToResolution: 30, feeRate: 1e308, flatFeePct: 1e308 }), RangeError);
+  assert.throws(() => q.kellyBinary({ price: 0.5, probability: 0.8, feeRate: 1e308, flatFeePct: 1e308 }), RangeError);
+  const cy = q.certaintyYield({ entryPrice: 0.001, daysToResolution: 0.01 });
+  assert.equal(cy.compoundApy, Infinity);
+});
