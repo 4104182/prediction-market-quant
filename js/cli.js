@@ -40,12 +40,31 @@ function parseArgs(argv) {
 }
 
 function req(opts, key) {
-  if (opts[key] === undefined) throw new RangeError(`missing --${key}`);
+  if (opts[key] === undefined || opts[key] === true) throw new RangeError(`missing --${key}`);
   return opts[key];
 }
 
-const numOpt = (opts, key, dflt) => (opts[key] === undefined ? dflt : Number(opts[key]));
-const floats = (s) => String(s).replace(/,/g, ' ').trim().split(/\s+/).map(Number);
+function numOpt(opts, key, dflt) {
+  if (opts[key] === undefined) return dflt;
+  const raw = opts[key];
+  if (typeof raw !== 'string') throw new RangeError(`invalid --${key}: expected number`);
+  const trimmed = raw.trim();
+  if (!trimmed) throw new RangeError(`invalid --${key}: expected number`);
+  const val = Number(trimmed);
+  if (!Number.isFinite(val)) throw new RangeError(`invalid --${key}: expected finite number`);
+  return val;
+}
+
+function floats(s, key) {
+  if (typeof s !== 'string') throw new RangeError(`invalid --${key}: expected comma-separated numbers`);
+  const parts = s.replace(/,/g, ' ').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) throw new RangeError(`invalid --${key}: expected at least one number`);
+  return parts.map((part) => {
+    const val = Number(part);
+    if (!Number.isFinite(val)) throw new RangeError(`invalid --${key}: expected finite numbers`);
+    return val;
+  });
+}
 function fees(opts) {
   return {
     feeRate: numOpt(opts, 'fee-rate', 0),
@@ -127,35 +146,35 @@ async function main(argv) {
   const asJson = Boolean(opts.json);
   switch (cmd) {
     case 'kelly':
-      show(pmq.kellyBinary({ price: Number(req(opts, 'price')), probability: Number(req(opts, 'prob')), bankroll: numOpt(opts, 'bankroll', 1), fraction: numOpt(opts, 'fraction', 1), ...fees(opts) }), asJson);
+      show(pmq.kellyBinary({ price: numOpt({ price: req(opts, 'price') }, 'price'), probability: numOpt({ prob: req(opts, 'prob') }, 'prob'), bankroll: numOpt(opts, 'bankroll', 1), fraction: numOpt(opts, 'fraction', 1), ...fees(opts) }), asJson);
       break;
     case 'kelly-multi':
-      show(pmq.kellyMulti({ prices: floats(req(opts, 'prices')), probabilities: floats(req(opts, 'probs')), bankroll: numOpt(opts, 'bankroll', 1), fraction: numOpt(opts, 'fraction', 1), ...fees(opts) }), asJson);
+      show(pmq.kellyMulti({ prices: floats(req(opts, 'prices'), 'prices'), probabilities: floats(req(opts, 'probs'), 'probs'), bankroll: numOpt(opts, 'bankroll', 1), fraction: numOpt(opts, 'fraction', 1), ...fees(opts) }), asJson);
       break;
     case 'margin': {
-      const prices = floats(req(opts, 'prices'));
+      const prices = floats(req(opts, 'prices'), 'prices');
       const shin = pmq.removeMarginShin(prices);
       show({ implied: pmq.impliedProbabilities(prices), overround: pmq.overround(prices), proportional: pmq.removeMarginProportional(prices), shin: shin.probabilities, shinZ: shin.z }, asJson);
       break;
     }
     case 'arb':
-      show(pmq.binaryArbitrage({ yesAsk: Number(req(opts, 'yes-ask')), noAsk: Number(req(opts, 'no-ask')), stake: numOpt(opts, 'stake', 1), yesBid: opts['yes-bid'] !== undefined ? Number(opts['yes-bid']) : undefined, noBid: opts['no-bid'] !== undefined ? Number(opts['no-bid']) : undefined, ...fees(opts) }), asJson);
+      show(pmq.binaryArbitrage({ yesAsk: numOpt({ 'yes-ask': req(opts, 'yes-ask') }, 'yes-ask'), noAsk: numOpt({ 'no-ask': req(opts, 'no-ask') }, 'no-ask'), stake: numOpt(opts, 'stake', 1), yesBid: opts['yes-bid'] !== undefined ? numOpt(opts, 'yes-bid') : undefined, noBid: opts['no-bid'] !== undefined ? numOpt(opts, 'no-bid') : undefined, ...fees(opts) }), asJson);
       break;
     case 'dutch':
-      show(pmq.multiOutcomeArbitrage({ yesAsks: floats(req(opts, 'yes-asks')), stake: numOpt(opts, 'stake', 1), noAsks: opts['no-asks'] ? floats(opts['no-asks']) : undefined, yesBids: opts['yes-bids'] ? floats(opts['yes-bids']) : undefined, ...fees(opts) }), asJson);
+      show(pmq.multiOutcomeArbitrage({ yesAsks: floats(req(opts, 'yes-asks'), 'yes-asks'), stake: numOpt(opts, 'stake', 1), noAsks: opts['no-asks'] !== undefined ? floats(opts['no-asks'], 'no-asks') : undefined, yesBids: opts['yes-bids'] !== undefined ? floats(opts['yes-bids'], 'yes-bids') : undefined, ...fees(opts) }), asJson);
       break;
     case 'certainty':
-      show(pmq.certaintyYield({ entryPrice: Number(req(opts, 'price')), daysToResolution: Number(req(opts, 'days')), ...fees(opts) }), asJson);
+      show(pmq.certaintyYield({ entryPrice: numOpt({ price: req(opts, 'price') }, 'price'), daysToResolution: numOpt({ days: req(opts, 'days') }, 'days'), ...fees(opts) }), asJson);
       break;
     case 'ev': {
       const f = fees(opts);
-      const price = Number(req(opts, 'price'));
-      show({ ...pmq.expectedValue({ price, probability: Number(req(opts, 'prob')), shares: numOpt(opts, 'shares', 1), ...f }), breakEvenWinRate: pmq.breakEvenWinRate({ price, ...f }) }, asJson);
+      const price = numOpt({ price: req(opts, 'price') }, 'price');
+      show({ ...pmq.expectedValue({ price, probability: numOpt({ prob: req(opts, 'prob') }, 'prob'), shares: numOpt(opts, 'shares', 1), ...f }), breakEvenWinRate: pmq.breakEvenWinRate({ price, ...f }) }, asJson);
       break;
     }
     case 'score': {
-      const preds = floats(req(opts, 'predictions'));
-      const outs = floats(req(opts, 'outcomes'));
+      const preds = floats(req(opts, 'predictions'), 'predictions');
+      const outs = floats(req(opts, 'outcomes'), 'outcomes');
       show({ count: preds.length, brierScore: pmq.brierScore(preds, outs), logLoss: pmq.logLoss(preds, outs), calibration: pmq.calibrationTable(preds, outs, numOpt(opts, 'bins', 10)) }, asJson);
       break;
     }
