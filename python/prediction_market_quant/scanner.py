@@ -19,6 +19,7 @@ from __future__ import annotations
 import datetime as dt
 import gzip
 import json
+import math
 import urllib.parse
 import urllib.request
 from typing import Dict, Iterable, List, Optional
@@ -75,11 +76,13 @@ def _json_list(value) -> list:
 
 
 def _num(value) -> Optional[float]:
+    if isinstance(value, bool):
+        return None
     try:
         x = float(value)
     except (TypeError, ValueError):
         return None
-    return x
+    return x if math.isfinite(x) else None
 
 
 def _parse_time(value) -> Optional[dt.datetime]:

@@ -92,6 +92,16 @@ class ScannerTest(unittest.TestCase):
         self.assertEqual(scanner.fee_params({"feeSchedule": None}), {"fee_rate": 0.0, "exponent": 1.0})
         self.assertEqual(scanner.fee_params({"feesEnabled": True, "feeSchedule": {"rate": 0.05, "exponent": 1}})["fee_rate"], 0.05)
 
+    def test_num_rejects_bool_and_nonfinite(self):
+        for bad in (True, False, "NaN", "Infinity", "-Infinity", float("nan"), float("inf")):
+            self.assertIsNone(scanner._num(bad))
+        self.assertEqual(scanner.fee_params({"feesEnabled": True, "feeSchedule": {"rate": "NaN", "exponent": "Infinity"}}),
+                         {"fee_rate": 0.0, "exponent": 1.0})
+        ev = [{"title": "NaN liq", "slug": "nan-liq", "negRisk": False, "markets": [
+            market("NaN liquidity", 0.965, 0.97, "2026-12-27T00:00:00Z", liquidity="NaN"),
+        ]}]
+        self.assertEqual(scanner.certainty_candidates(ev, now=NOW), [])
+
 
 class CliTest(unittest.TestCase):
     def run_cli(self, *args):
