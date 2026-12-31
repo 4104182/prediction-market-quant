@@ -230,3 +230,21 @@ class TestCLIStrictArgs(unittest.TestCase):
             with self.subTest(argv=argv):
                 code = cli.main(argv)
                 self.assertEqual(code, 2)
+
+
+class TestSolverBounds(unittest.TestCase):
+    def test_remove_margin_shin_and_kelly_multi_validate_tol_and_max_iter(self):
+        for bad_tol in (0, -1e-6, float("nan"), float("inf"), True, False, ""):
+            with self.subTest(fn="shin", tol=bad_tol):
+                with self.assertRaises(ValueError):
+                    c.remove_margin_shin([0.55, 0.35, 0.25], tol=bad_tol)
+            with self.subTest(fn="kelly_multi", tol=bad_tol):
+                with self.assertRaises(ValueError):
+                    c.kelly_multi([0.4, 0.35, 0.3], [0.5, 0.3, 0.2], tol=bad_tol)
+        for bad_iter in (0, -5, 1.5, float("nan"), float("inf"), True, False, "10"):
+            with self.subTest(fn="shin", max_iter=bad_iter):
+                with self.assertRaises(ValueError):
+                    c.remove_margin_shin([0.55, 0.35, 0.25], max_iter=bad_iter)
+            with self.subTest(fn="kelly_multi", max_iter=bad_iter):
+                with self.assertRaises(ValueError):
+                    c.kelly_multi([0.4, 0.35, 0.3], [0.5, 0.3, 0.2], max_iter=bad_iter)

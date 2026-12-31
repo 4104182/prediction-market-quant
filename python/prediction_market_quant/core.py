@@ -171,6 +171,9 @@ def remove_margin_shin(prices: Sequence[float], tol: float = 1e-12, max_iter: in
 
     ``p_i = (sqrt(z^2 + 4 (1 - z) pi_i^2 / B) - z) / (2 (1 - z))`` with ``B = sum(pi)``.
     """
+    tol = _positive(tol, "tol")
+    if isinstance(max_iter, bool) or not isinstance(max_iter, int) or max_iter < 1:
+        raise ValueError("max_iter must be a positive integer")
     pis = _price_list(prices)
     beta = sum(pis)
     n = len(pis)
@@ -309,6 +312,9 @@ def kelly_multi(
     fraction = _nonneg(fraction, "fraction")
     costs = [effective_buy_price(x, fee_rate, exponent, slippage, flat_fee_pct) for x in prices]
 
+    tol = _positive(tol, "tol")
+    if isinstance(max_iter, bool) or not isinstance(max_iter, int) or max_iter < 1:
+        raise ValueError("max_iter must be a positive integer")
     f, sweeps, converged = _kelly_multi_solve(costs, probs, tol, max_iter)
     f = [x if x > 1e-9 else 0.0 for x in f]
     full_growth = _multi_growth(f, costs, probs)
