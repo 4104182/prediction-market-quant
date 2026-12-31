@@ -70,7 +70,7 @@ def fetch_events(max_events: int = 500, page_size: int = 100, base_url: str = GA
 def _json_list(value) -> list:
     if isinstance(value, list):
         return value
-    if isinstance(value, str) and value:
+    if isinstance(value, str) and value.strip():
         try:
             parsed = json.loads(value)
             return parsed if isinstance(parsed, list) else []
@@ -92,7 +92,11 @@ def _num(value) -> Optional[float]:
 def _parse_time(value) -> Optional[dt.datetime]:
     if not value or not isinstance(value, str):
         return None
-    s = value.strip().replace("Z", "+00:00")
+    s = value.strip()
+    if not s:
+        return None
+    if s.endswith(("Z", "z")):
+        s = s[:-1] + "+00:00"
     if len(s) == 10:
         s += "T00:00:00+00:00"
     try:

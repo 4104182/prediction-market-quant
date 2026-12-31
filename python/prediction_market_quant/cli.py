@@ -133,6 +133,20 @@ def _pct(x: Optional[float], digits: int = 1) -> str:
 def _scan(a) -> int:
     from . import scanner
 
+    if isinstance(a.events, bool) or not isinstance(a.events, int) or a.events < 0:
+        raise ValueError("--events must be a non-negative integer")
+    if not math.isfinite(a.min_price) or not (0.0 <= a.min_price <= 1.0):
+        raise ValueError("--min-price must be finite and in [0, 1]")
+    if not math.isfinite(a.max_price) or not (0.0 <= a.max_price <= 1.0):
+        raise ValueError("--max-price must be finite and in [0, 1]")
+    if a.min_price > a.max_price:
+        raise ValueError("--min-price must be <= --max-price")
+    if not math.isfinite(a.max_days) or a.max_days <= 0.0:
+        raise ValueError("--max-days must be finite and > 0")
+    if not math.isfinite(a.min_liquidity) or a.min_liquidity < 0.0:
+        raise ValueError("--min-liquidity must be finite and >= 0")
+    if isinstance(a.top, bool) or not isinstance(a.top, int) or a.top < 0:
+        raise ValueError("--top must be a non-negative integer")
     events = scanner.fetch_events(a.events)
     result = {"events_fetched": len(events)}
     if a.mode in ("certainty", "both"):

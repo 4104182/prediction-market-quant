@@ -40,7 +40,7 @@ async function fetchEvents({ maxEvents = 500, pageSize = 100, baseUrl = GAMMA_EV
 
 function jsonList(value) {
   if (Array.isArray(value)) return value;
-  if (typeof value === 'string' && value) {
+  if (typeof value === 'string' && value.trim()) {
     try {
       const parsed = JSON.parse(value);
       return Array.isArray(parsed) ? parsed : [];
@@ -64,8 +64,15 @@ function num(value) {
 function parseTime(value) {
   if (!value || typeof value !== 'string') return null;
   let s = value.trim();
+  if (!s) return null;
+  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+  if (dateMatch) {
+    const [, y, m, d] = dateMatch.map(Number);
+    const check = new Date(Date.UTC(y, m - 1, d));
+    if (check.getUTCFullYear() !== y || check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d) return null;
+  }
   if (s.length === 10) s += 'T00:00:00Z';
-  if (!/(Z|[+-]\d\d:?\d\d)$/.test(s)) s += 'Z';
+  if (!/([Zz]|[+-]\d\d:?\d\d)$/.test(s)) s += 'Z';
   const t = new Date(s);
   return Number.isNaN(t.getTime()) ? null : t;
 }
@@ -180,4 +187,4 @@ function mispricingCandidates(events, { useFees = true, minOutcomes = 3 } = {}) 
   return out;
 }
 
-module.exports = { GAMMA_EVENTS_URL, fetchEvents, feeParams, yesQuote, certaintyCandidates, mispricingCandidates };
+module.exports = { GAMMA_EVENTS_URL, fetchEvents, jsonList, parseTime, feeParams, yesQuote, certaintyCandidates, mispricingCandidates };

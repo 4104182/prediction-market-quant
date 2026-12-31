@@ -92,21 +92,31 @@ const pct = (x, d = 1) => (x === undefined || x === null ? '-' : `${(100 * x).to
 
 async function scan(opts) {
   const scanner = require('./scanner.js');
-  const mode = opts.mode || 'both';
-  const events = await scanner.fetchEvents({ maxEvents: numOpt(opts, 'events', 500) });
-  const useFees = !opts['no-fees'];
-  const result = { eventsFetched: events.length };
+  const mode = opts.mode === undefined ? 'both' : opts.mode;
+  if (!['certainty', 'mispricing', 'both'].includes(mode)) throw new RangeError('invalid --mode: expected certainty, mispricing, or both');
+  const maxEvents = numOpt(opts, 'events', 500);
+  if (!Number.isInteger(maxEvents) || maxEvents < 0) throw new RangeError('invalid --events: expected non-negative integer');
   const minPrice = numOpt(opts, 'min-price', 0.95);
   const maxPrice = numOpt(opts, 'max-price', 0.99);
+  if (minPrice < 0 || minPrice > 1) throw new RangeError('invalid --min-price: expected 0..1');
+  if (maxPrice < 0 || maxPrice > 1) throw new RangeError('invalid --max-price: expected 0..1');
+  if (minPrice > maxPrice) throw new RangeError('invalid --min-price/--max-price: min-price must be <= max-price');
   const maxDays = numOpt(opts, 'max-days', 14);
+  if (maxDays <= 0) throw new RangeError('invalid --max-days: expected > 0');
+  const minLiquidity = numOpt(opts, 'min-liquidity', 1000);
+  if (minLiquidity < 0) throw new RangeError('invalid --min-liquidity: expected >= 0');
+  const top = numOpt(opts, 'top', 15);
+  if (!Number.isInteger(top) || top < 0) throw new RangeError('invalid --top: expected non-negative integer');
+  const events = await scanner.fetchEvents({ maxEvents });
+  const useFees = !opts['no-fees'];
+  const result = { eventsFetched: events.length };
   if (mode === 'certainty' || mode === 'both') {
     result.certainty = scanner.certaintyCandidates(events, {
-      minPrice, maxPrice, maxDays, minLiquidity: numOpt(opts, 'min-liquidity', 1000), useFees,
+      minPrice, maxPrice, maxDays, minLiquidity, useFees,
     });
   }
   if (mode === 'mispricing' || mode === 'both') result.mispricing = scanner.mispricingCandidates(events, { useFees });
   if (opts.json) { console.log(JSON.stringify(result, null, 2)); return; }
-  const top = numOpt(opts, 'top', 15);
   console.log(`Fetched ${events.length} active Polymarket events (read-only, public Gamma API).`);
   if (result.certainty) {
     const rows = result.certainty;
