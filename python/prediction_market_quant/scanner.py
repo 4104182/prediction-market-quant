@@ -41,6 +41,10 @@ def _get_json(url: str, timeout: float = 30.0):
 
 def fetch_events(max_events: int = 500, page_size: int = 100, base_url: str = GAMMA_EVENTS_URL) -> List[dict]:
     """Fetch active, open events ordered by 24h volume."""
+    if isinstance(max_events, bool) or not isinstance(max_events, int) or max_events < 0:
+        raise ValueError("max_events must be a non-negative integer")
+    if isinstance(page_size, bool) or not isinstance(page_size, int) or page_size < 1:
+        raise ValueError("page_size must be a positive integer")
     events: List[dict] = []
     offset = 0
     while len(events) < max_events:
@@ -107,7 +111,10 @@ def fee_params(market: dict) -> Dict[str, float]:
     sched = market.get("feeSchedule") or {}
     rate = _num(sched.get("rate")) if isinstance(sched, dict) else None
     exponent = _num(sched.get("exponent")) if isinstance(sched, dict) else None
-    return {"fee_rate": rate or 0.0, "exponent": exponent if exponent is not None else 1.0}
+    return {
+        "fee_rate": rate if rate is not None and rate >= 0.0 else 0.0,
+        "exponent": exponent if exponent is not None and exponent >= 0.0 else 1.0,
+    }
 
 
 def _tradable(market: dict) -> bool:
