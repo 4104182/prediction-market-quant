@@ -169,3 +169,22 @@ class TestScannerDefensiveBounds(unittest.TestCase):
             with self.subTest(page_size=bad_page):
                 with self.assertRaises(ValueError):
                     mod.fetch_events(max_events=10, page_size=bad_page)
+
+
+class TestScannerExplicitZeroLiquidity(unittest.TestCase):
+    def test_explicit_zero_liquidity_does_not_fall_back_to_liquidity_num(self):
+        event = {
+            "title": "Zero liquidity event",
+            "markets": [{
+                "question": "Explicit zero liq",
+                "active": True,
+                "closed": False,
+                "endDate": "2026-12-27T00:00:00Z",
+                "liquidity": "0",
+                "liquidityNum": 5000,
+                "bestBid": 0.02,
+                "bestAsk": 0.97,
+                "outcomes": '["Yes","No"]',
+            }],
+        }
+        self.assertEqual(scanner.certainty_candidates([event], now=NOW, min_liquidity=100.0), [])

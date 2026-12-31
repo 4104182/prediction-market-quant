@@ -275,3 +275,23 @@ test('js scanner guards negative feeSchedule values and fetchEvents limits', asy
     await assert.rejects(() => scanner.fetchEvents({ maxEvents: 10, pageSize: badPage }), RangeError);
   }
 });
+
+test('scanner respects explicit zero liquidity and binaryArbitrage rejects single bid', () => {
+  const zeroLiqEvent = {
+    title: 'Zero liquidity event',
+    markets: [{
+      question: 'Explicit zero liq',
+      active: true,
+      closed: false,
+      endDate: '2026-12-27T00:00:00Z',
+      liquidity: '0',
+      liquidityNum: 5000,
+      bestBid: 0.02,
+      bestAsk: 0.97,
+      outcomes: '["Yes","No"]',
+    }],
+  };
+  assert.deepEqual(scanner.certaintyCandidates([zeroLiqEvent], { now: NOW, minLiquidity: 100 }), []);
+  assert.throws(() => q.binaryArbitrage({ yesAsk: 0.47, noAsk: 0.50, yesBid: 0.46 }), RangeError);
+  assert.throws(() => q.binaryArbitrage({ yesAsk: 0.47, noAsk: 0.50, noBid: 0.49 }), RangeError);
+});

@@ -104,7 +104,9 @@ function certaintyCandidates(events, { now = new Date(), minPrice = 0.95, maxPri
       if (!end) continue;
       const days = (end - now) / 86400000;
       if (days <= 0 || days > maxDays) continue;
-      const liquidity = num(m.liquidity) || num(m.liquidityNum) || 0;
+      const rawLiquidity = num(m.liquidity);
+      const rawLiquidityNum = num(m.liquidityNum);
+      const liquidity = rawLiquidity !== null ? rawLiquidity : (rawLiquidityNum !== null ? rawLiquidityNum : 0);
       if (liquidity < minLiquidity) continue;
       const q = yesQuote(m);
       const outcomes = jsonList(m.outcomes);
