@@ -258,3 +258,20 @@ test('removeMarginShin and kellyMulti validate tol and maxIter', () => {
     assert.throws(() => mod.kellyMulti({ prices: [0.4, 0.35, 0.3], probabilities: [0.5, 0.3, 0.2], maxIter: badIter }), RangeError);
   }
 });
+
+test('js scanner guards negative feeSchedule values and fetchEvents limits', async () => {
+  assert.deepEqual(
+    scanner.feeParams({ feeSchedule: { rate: -0.02, exponent: -1 } }),
+    { feeRate: 0, exponent: 1 },
+  );
+  assert.deepEqual(
+    scanner.feeParams({ feeSchedule: { rate: '0.02', exponent: '2' } }),
+    { feeRate: 0.02, exponent: 2 },
+  );
+  for (const badMax of [-1, true, false, 1.5]) {
+    await assert.rejects(() => scanner.fetchEvents({ maxEvents: badMax }), RangeError);
+  }
+  for (const badPage of [0, -10, true, false, 2.5]) {
+    await assert.rejects(() => scanner.fetchEvents({ maxEvents: 10, pageSize: badPage }), RangeError);
+  }
+});
