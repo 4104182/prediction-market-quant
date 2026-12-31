@@ -336,3 +336,17 @@ test('effectiveBuyPrice rejects overflow to Infinity preventing NaN downstream',
   const cy = q.certaintyYield({ entryPrice: 0.001, daysToResolution: 0.01 });
   assert.equal(cy.compoundApy, Infinity);
 });
+
+test('mispricingCandidates validates minOutcomes >= 2 integer', () => {
+  for (const bad of [0, 1, -2, 2.5, true, false, '3']) {
+    assert.throws(() => scanner.mispricingCandidates([], { minOutcomes: bad }), RangeError);
+  }
+});
+
+test('kellyMulti zeros sub-1e-7 dust matching Python', () => {
+  const out = q.kellyMulti({ prices: [0.5, 0.5], probabilities: [0.50000001, 0.49999999] });
+  for (const leg of out.legs) {
+    assert.equal(leg.fullKelly, 0);
+    assert.equal(leg.appliedKelly, 0);
+  }
+});

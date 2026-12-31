@@ -324,7 +324,7 @@ def kelly_multi(
     if isinstance(max_iter, bool) or not isinstance(max_iter, int) or max_iter < 1:
         raise ValueError("max_iter must be a positive integer")
     f, sweeps, converged = _kelly_multi_solve(costs, probs, tol, max_iter)
-    f = [x if x > 1e-9 else 0.0 for x in f]
+    f = [x if x > 1e-7 else 0.0 for x in f]
     full_growth = _multi_growth(f, costs, probs)
     scale = fraction
     if sum(f) * scale > 1.0:

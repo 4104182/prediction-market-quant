@@ -288,3 +288,12 @@ class TestPass4CoreOverflowAndSequenceParity(unittest.TestCase):
             c.certainty_yield(0.5, 30, fee_rate=1e308, flat_fee_pct=1e308)
         with self.assertRaises(ValueError):
             c.kelly_binary(0.5, 0.8, fee_rate=1e308, flat_fee_pct=1e308)
+
+
+class TestPass5KellyMultiDustParity(unittest.TestCase):
+    def test_dust_threshold_matches_js_1e_7(self):
+        # Edge ~1e-8 yields full_kelly ~2e-8, which is below default tol=1e-7 and must be zeroed like JS
+        out = c.kelly_multi([0.5, 0.5], [0.50000001, 0.49999999])
+        for leg in out["legs"]:
+            self.assertEqual(leg["full_kelly"], 0.0)
+            self.assertEqual(leg["applied_kelly"], 0.0)
