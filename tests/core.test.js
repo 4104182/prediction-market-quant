@@ -221,3 +221,28 @@ test('scanner rejects bool, whitespace, array, object and non-finite numbers', (
   assert.deepEqual(yesQuote({ bestBid: ' 0.4 ', bestAsk: ' 0.6 ' }), { yesBid: 0.4, yesAsk: 0.6, noAsk: 0.6 });
   assert.deepEqual(feeParams({ feeSchedule: { rate: '0.02', exponent: '2' } }), { feeRate: 0.02, exponent: 2 });
 });
+
+test('CLI rejects missing, blank, whitespace and non-finite numeric options', () => {
+  const { spawnSync } = require('node:child_process');
+  const run = (...args) => spawnSync(process.execPath, ['js/cli.js', ...args, '--json'], { encoding: 'utf8' });
+  const cases = [
+    ['kelly', '--price', '0.5', '--prob', '0.6', '--bankroll'],
+    ['kelly', '--price', '0.5', '--prob', '0.6', '--bankroll', ''],
+    ['kelly', '--price', '0.5', '--prob', '0.6', '--bankroll', '   '],
+    ['kelly', '--price', '0.5', '--prob', '0.6', '--bankroll', 'NaN'],
+    ['kelly', '--price', '0.5', '--prob', '0.6', '--bankroll', 'Infinity'],
+    ['kelly', '--price', '--prob', '0.6'],
+    ['margin', '--prices', ''],
+    ['margin', '--prices', '   '],
+    ['margin', '--prices', ','],
+    ['margin', '--prices', '0.5,Infinity'],
+    ['dutch', '--yes-asks', '0.3,0.3,0.35', '--no-asks', ''],
+    ['dutch', '--yes-asks', '0.3,0.3,0.35', '--no-asks'],
+    ['arb', '--yes-ask', '0.47', '--no-ask', '0.50', '--yes-bid', '   '],
+  ];
+  for (const args of cases) {
+    const res = run(...args);
+    assert.equal(res.status, 2, `expected exit 2 for ${args.join(' ')}, got ${res.status} (stdout=${res.stdout})`);
+    assert.match(res.stderr, /error:/, `expected error message for ${args.join(' ')}`);
+  }
+});
