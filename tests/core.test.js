@@ -295,3 +295,36 @@ test('scanner respects explicit zero liquidity and binaryArbitrage rejects singl
   assert.throws(() => q.binaryArbitrage({ yesAsk: 0.47, noAsk: 0.50, yesBid: 0.46 }), RangeError);
   assert.throws(() => q.binaryArbitrage({ yesAsk: 0.47, noAsk: 0.50, noBid: 0.49 }), RangeError);
 });
+
+test('parseTime, jsonList and scan CLI validate edge cases', () => {
+  const { spawnSync } = require('node:child_process');
+  assert.equal(scanner.parseTime('2026-12-27T00:00:00z').toISOString(), '2026-12-27T00:00:00.000Z');
+  assert.equal(scanner.parseTime('   '), null);
+  assert.equal(scanner.parseTime('2026-02-31'), null);
+  assert.equal(scanner.parseTime('2026-02-31T12:00:00Z'), null);
+  assert.deepEqual(scanner.jsonList('   '), []);
+  assert.deepEqual(scanner.jsonList('{"a":1}'), []);
+  assert.deepEqual(scanner.jsonList('not-json'), []);
+  assert.deepEqual(scanner.jsonList('["Yes","No"]'), ['Yes', 'No']);
+
+  const run = (...args) => spawnSync(process.execPath, ['js/cli.js', ...args, '--json'], { encoding: 'utf8' });
+  const badScanCases = [
+    ['scan', '--mode'],
+    ['scan', '--mode', 'invalid'],
+    ['scan', '--events', '-1'],
+    ['scan', '--events', '1.5'],
+    ['scan', '--min-price', '-0.1'],
+    ['scan', '--max-price', '1.1'],
+    ['scan', '--min-price', '0.99', '--max-price', '0.95'],
+    ['scan', '--max-days', '0'],
+    ['scan', '--max-days', '-2'],
+    ['scan', '--min-liquidity', '-10'],
+    ['scan', '--top', '-1'],
+    ['scan', '--top', '2.5'],
+  ];
+  for (const args of badScanCases) {
+    const res = run(...args);
+    assert.equal(res.status, 2, `expected exit 2 for ${args.join(' ')}, got ${res.status} (stderr=${res.stderr})`);
+    assert.match(res.stderr, /error:/, `expected error message for ${args.join(' ')}`);
+  }
+});

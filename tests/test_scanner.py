@@ -188,3 +188,44 @@ class TestScannerExplicitZeroLiquidity(unittest.TestCase):
             }],
         }
         self.assertEqual(scanner.certainty_candidates([event], now=NOW, min_liquidity=100.0), [])
+
+
+class TestPass3ScannerAndScanCliBounds(unittest.TestCase):
+    def test_parse_time_and_json_list_edge_cases(self):
+        self.assertEqual(
+            scanner._parse_time("2026-12-27T00:00:00z"),
+            dt.datetime(2026, 12, 27, 0, 0, tzinfo=dt.timezone.utc),
+        )
+        self.assertIsNone(scanner._parse_time("   "))
+        self.assertIsNone(scanner._parse_time("2026Z-12-27T00:00:00Z"))
+        self.assertIsNone(scanner._parse_time("2026-02-31"))
+        self.assertEqual(scanner._json_list("   "), [])
+        self.assertEqual(scanner._json_list('{"a": 1}'), [])
+        self.assertEqual(scanner._json_list("not-json"), [])
+        self.assertEqual(scanner._json_list('["Yes", "No"]'), ["Yes", "No"])
+
+    def test_scan_cli_rejects_invalid_bounds(self):
+        cases = [
+            ["scan", "--events", "-1"],
+            ["scan", "--min-price", "-0.1"],
+            ["scan", "--max-price", "1.1"],
+            ["scan", "--min-price", "0.99", "--max-price", "0.95"],
+            ["scan", "--min-price", "nan"],
+            ["scan", "--max-days", "0"],
+            ["scan", "--max-days", "-2"],
+            ["scan", "--max-days", "inf"],
+            ["scan", "--min-liquidity", "-10"],
+            ["scan", "--min-liquidity", "nan"],
+            ["scan", "--top", "-1"],
+        ]
+        for args in cases:
+            with self.subTest(args=args):
+                err = io.StringIO()
+                old = sys.stderr
+                sys.stderr = err
+                try:
+                    code = cli.main(args)
+                finally:
+                    sys.stderr = old
+                self.assertEqual(code, 2, f"expected exit 2 for {args}, got {code}")
+                self.assertIn("error:", err.getvalue())
