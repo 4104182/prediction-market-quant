@@ -211,3 +211,13 @@ test('CLI runs every command', async () => {
     ['score', '--predictions', '0.8,0.3', '--outcomes', '1,0'],
   ]) JSON.parse(run(...args));
 });
+
+test('scanner rejects bool, whitespace, array, object and non-finite numbers', () => {
+  const { yesQuote, feeParams } = require('../js/scanner.js');
+  for (const bad of [true, false, '   ', '\t\n', [], [0.5], {}, NaN, Infinity, -Infinity]) {
+    assert.deepEqual(yesQuote({ bestBid: bad, bestAsk: bad }), { yesBid: null, yesAsk: null, noAsk: null });
+    assert.deepEqual(feeParams({ feeSchedule: { rate: bad, exponent: bad } }), { feeRate: 0, exponent: 1 });
+  }
+  assert.deepEqual(yesQuote({ bestBid: ' 0.4 ', bestAsk: ' 0.6 ' }), { yesBid: 0.4, yesAsk: 0.6, noAsk: 0.6 });
+  assert.deepEqual(feeParams({ feeSchedule: { rate: '0.02', exponent: '2' } }), { feeRate: 0.02, exponent: 2 });
+});
