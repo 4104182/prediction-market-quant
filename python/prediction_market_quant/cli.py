@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from typing import List, Optional
 
@@ -10,7 +11,16 @@ from . import core
 
 
 def _floats(text: str) -> List[float]:
-    return [float(x) for x in text.replace(",", " ").split()]
+    parts = text.replace(",", " ").split()
+    if not parts:
+        raise ValueError("expected at least one finite number")
+    values: List[float] = []
+    for part in parts:
+        val = float(part)
+        if not math.isfinite(val):
+            raise ValueError(f"expected finite number, got {part!r}")
+        values.append(val)
+    return values
 
 
 def _print(obj, as_json: bool) -> None:
@@ -183,8 +193,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         elif a.command == "dutch":
             _print(core.multi_outcome_arbitrage(
                 _floats(a.yes_asks), a.stake,
-                no_asks=_floats(a.no_asks) if a.no_asks else None,
-                yes_bids=_floats(a.yes_bids) if a.yes_bids else None,
+                no_asks=_floats(a.no_asks) if a.no_asks is not None else None,
+                yes_bids=_floats(a.yes_bids) if a.yes_bids is not None else None,
                 **_fees(a)), a.json)
         elif a.command == "certainty":
             _print(core.certainty_yield(a.price, a.days, **_fees(a)), a.json)

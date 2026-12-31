@@ -210,3 +210,23 @@ class EvCalibrationTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCLIStrictArgs(unittest.TestCase):
+    def test_rejects_blank_empty_and_non_finite_list_options(self):
+        from prediction_market_quant import cli
+
+        cases = [
+            ["margin", "--prices", ""],
+            ["margin", "--prices", "   "],
+            ["margin", "--prices", ","],
+            ["margin", "--prices", "0.5,nan"],
+            ["margin", "--prices", "0.5,inf"],
+            ["margin", "--prices", "0.5,-inf"],
+            ["dutch", "--yes-asks", "0.3,0.3,0.35", "--no-asks", ""],
+            ["dutch", "--yes-asks", "0.3,0.3,0.35", "--yes-bids", "   "],
+        ]
+        for argv in cases:
+            with self.subTest(argv=argv):
+                code = cli.main(argv)
+                self.assertEqual(code, 2)
