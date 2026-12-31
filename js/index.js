@@ -16,7 +16,9 @@ const VERSION = '0.1.0';
 // ---------------------------------------------------------------------------
 
 function finite(x) {
-  return typeof x === 'number' ? Number.isFinite(x) : x !== null && x !== '' && Number.isFinite(Number(x));
+  if (typeof x === 'number') return Number.isFinite(x);
+  if (typeof x === 'string' && x.trim() !== '') return Number.isFinite(Number(x));
+  return false;
 }
 
 function price(x, name = 'price') {
@@ -451,7 +453,9 @@ function checkForecasts(predictions, outcomes) {
   if (!Array.isArray(predictions) || !Array.isArray(outcomes)) throw new TypeError('predictions and outcomes must be arrays');
   const ps = predictions.map((p, i) => prob(p, `predictions[${i}]`));
   const os = outcomes.map((o, i) => {
-    if (Number(o) !== 0 && Number(o) !== 1) throw new RangeError(`outcomes[${i}] must be 0 or 1, got ${o}`);
+    if (!finite(o) || (Number(o) !== 0 && Number(o) !== 1)) {
+      throw new RangeError(`outcomes[${i}] must be 0 or 1, got ${o}`);
+    }
     return Number(o);
   });
   if (ps.length !== os.length) throw new RangeError('predictions and outcomes must have the same length');
@@ -469,6 +473,7 @@ function brierScore(predictions, outcomes) {
 function logLoss(predictions, outcomes, eps = 1e-15) {
   const [ps, os] = checkForecasts(predictions, outcomes);
   eps = positive(eps, 'eps');
+  if (eps >= 0.5) throw new RangeError(`eps must be strictly less than 0.5, got ${eps}`);
   let total = 0;
   ps.forEach((p, i) => {
     const q = Math.min(Math.max(p, eps), 1 - eps);

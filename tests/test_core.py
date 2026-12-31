@@ -194,6 +194,19 @@ class EvCalibrationTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             c.brier_score([0.5, 0.2], [1])
 
+    def test_rejects_bool_and_invalid_log_loss_eps(self):
+        for bad in (True, False):
+            with self.assertRaises(ValueError):
+                c.brier_score([bad], [1])
+            with self.assertRaises(ValueError):
+                c.brier_score([0.5], [bad])
+            with self.assertRaises(ValueError):
+                c.calibration_table([0.5], [1], bins=bad)
+        with self.assertRaises(ValueError):
+            c.log_loss([0.5], [1], eps=0.5)
+        with self.assertRaises(ValueError):
+            c.log_loss([0.5], [1], eps=1.5)
+
 
 if __name__ == "__main__":
     unittest.main()

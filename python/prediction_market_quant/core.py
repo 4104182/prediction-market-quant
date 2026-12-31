@@ -38,6 +38,8 @@ __all__ = [
 # ---------------------------------------------------------------------------
 
 def _finite(x) -> bool:
+    if isinstance(x, bool):
+        return False
     try:
         return math.isfinite(float(x))
     except (TypeError, ValueError):
@@ -619,6 +621,8 @@ def log_loss(predictions: Sequence[float], outcomes: Sequence[int], eps: float =
     """Binary cross-entropy: ``-mean(o*log(p) + (1-o)*log(1-p))``, with p clipped to [eps, 1-eps]."""
     ps, os_ = _check_forecasts(predictions, outcomes)
     eps = _positive(eps, "eps")
+    if eps >= 0.5:
+        raise ValueError(f"eps must be strictly less than 0.5, got {eps!r}")
     total = 0.0
     for p, o in zip(ps, os_):
         q = min(max(p, eps), 1.0 - eps)
@@ -629,7 +633,7 @@ def log_loss(predictions: Sequence[float], outcomes: Sequence[int], eps: float =
 def calibration_table(predictions: Sequence[float], outcomes: Sequence[int], bins: int = 10) -> List[Dict[str, float]]:
     """Group forecasts into equal-width probability bins and compare mean forecast with observed frequency."""
     ps, os_ = _check_forecasts(predictions, outcomes)
-    if not isinstance(bins, int) or bins < 1:
+    if isinstance(bins, bool) or not isinstance(bins, int) or bins < 1:
         raise ValueError("bins must be a positive integer")
     groups: List[List[tuple]] = [[] for _ in range(bins)]
     for p, o in zip(ps, os_):

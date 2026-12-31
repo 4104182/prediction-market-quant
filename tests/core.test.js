@@ -129,6 +129,15 @@ test('Brier score, log loss and calibration', () => {
   assert.throws(() => q.brierScore([0.5, 0.2], [1]), RangeError);
 });
 
+test('rejects booleans, whitespace, arrays and invalid logLoss eps', () => {
+  for (const bad of [true, false, '   ', [], [0.5], null]) {
+    assert.throws(() => q.brierScore([bad], [1]), RangeError);
+    assert.throws(() => q.brierScore([0.5], [bad]), RangeError);
+  }
+  assert.throws(() => q.logLoss([0.5], [1], 0.5), RangeError);
+  assert.throws(() => q.logLoss([0.5], [1], 1.5), RangeError);
+});
+
 // Scanner with fixture data (no network)
 const NOW = new Date('2026-12-24T00:00:00Z');
 function market(question, bid, ask, end, extra = {}) {
