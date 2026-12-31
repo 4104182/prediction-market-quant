@@ -50,8 +50,12 @@ function jsonList(value) {
 }
 
 function num(value) {
-  if (value === null || value === undefined || value === '') return null;
-  const x = Number(value);
+  if (typeof value === 'boolean' || value === null || value === undefined || value === '') return null;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const x = Number(trimmed);
   return Number.isFinite(x) ? x : null;
 }
 
