@@ -30,13 +30,17 @@ GAMMA_EVENTS_URL = "https://gamma-api.polymarket.com/events"
 USER_AGENT = "prediction-market-quant/0.1 (+https://github.com/StaRKCrypto/prediction-market-quant)"
 
 
+def _reject_json_constant(value: str):
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 def _get_json(url: str, timeout: float = 30.0):
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept-Encoding": "gzip"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         data = resp.read()
         if resp.headers.get("Content-Encoding") == "gzip":
             data = gzip.decompress(data)
-    return json.loads(data.decode("utf-8"))
+    return json.loads(data.decode("utf-8"), parse_constant=_reject_json_constant)
 
 
 def fetch_events(max_events: int = 500, page_size: int = 100, base_url: str = GAMMA_EVENTS_URL) -> List[dict]:
@@ -72,7 +76,7 @@ def _json_list(value) -> list:
         return value
     if isinstance(value, str) and value.strip():
         try:
-            parsed = json.loads(value)
+            parsed = json.loads(value, parse_constant=_reject_json_constant)
             return parsed if isinstance(parsed, list) else []
         except ValueError:
             return []
