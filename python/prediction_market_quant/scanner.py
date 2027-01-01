@@ -209,10 +209,10 @@ def mispricing_candidates(events: Iterable[dict], use_fees: bool = True, min_out
         if not event.get("negRisk"):
             continue
         all_markets = event.get("markets") or []
-        # Placeholder outcomes (listed but not active) can be activated later, so the
-        # set of tradable outcomes may be incomplete. Skip such events rather than
-        # report a gap that is not executable.
-        if any(not m.get("active") and not m.get("closed") for m in all_markets):
+        # Every outcome that can still win must be tradable. Placeholder outcomes (listed
+        # but not active) can be activated later, and a paused book (acceptingOrders false)
+        # cannot be bought. Skip such events rather than report a gap that is not executable.
+        if any(not m.get("closed") and not _tradable(m) for m in all_markets):
             continue
         markets = [m for m in all_markets if _tradable(m)]
         if len(markets) < min_outcomes:

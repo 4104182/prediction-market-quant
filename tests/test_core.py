@@ -263,6 +263,23 @@ class TestPass4CoreOverflowAndSequenceParity(unittest.TestCase):
         out = c.certainty_yield(0.001, 0.01)
         self.assertTrue(math.isinf(out["compound_apy"]) and out["compound_apy"] > 0)
 
+    def test_cli_json_prints_null_for_unbounded_values(self):
+        import contextlib
+        import io
+        import json
+        from prediction_market_quant import cli
+
+        for argv, key in (
+            (["certainty", "--price", "0.5", "--days", "0.3", "--json"], "compound_apy"),
+            (["arb", "--yes-ask", "0.5", "--no-ask", "0.5", "--yes-bid", "0.01", "--no-bid", "0.4",
+              "--slippage", "0.02", "--json"], "effective_sell_proceeds"),
+        ):
+            with self.subTest(argv=argv):
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    self.assertEqual(cli.main(argv), 0)
+                self.assertIsNone(json.loads(out.getvalue())[key])
+
     def test_sequence_helpers_reject_strings_and_bytes(self):
         with self.assertRaises(TypeError):
             c.kelly_multi([0.4, 0.6], "10")
