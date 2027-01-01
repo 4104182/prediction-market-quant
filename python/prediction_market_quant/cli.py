@@ -25,7 +25,7 @@ def _floats(text: str) -> List[float]:
 
 def _print(obj, as_json: bool) -> None:
     if as_json:
-        print(json.dumps(obj, indent=2, default=str))
+        print(json.dumps(obj, indent=2, default=str, allow_nan=False))
         return
     if isinstance(obj, dict):
         for k, v in obj.items():
@@ -157,7 +157,7 @@ def _scan(a) -> int:
     if a.mode in ("mispricing", "both"):
         result["mispricing"] = scanner.mispricing_candidates(events, use_fees=not a.no_fees)
     if a.json:
-        print(json.dumps(result, indent=2))
+        print(json.dumps(result, indent=2, allow_nan=False))
         return 0
     print(f"Fetched {len(events)} active Polymarket events (read-only, public Gamma API).")
     if "certainty" in result:
