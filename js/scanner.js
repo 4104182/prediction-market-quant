@@ -166,9 +166,10 @@ function mispricingCandidates(events, { useFees = true, minOutcomes = 3 } = {}) 
   for (const event of events) {
     if (!event.negRisk) continue;
     const all = event.markets || [];
-    // Placeholder outcomes (listed but not active) may be activated later, so the
-    // tradable set can be incomplete. Skip rather than report a non-executable gap.
-    if (all.some((m) => !m.active && !m.closed)) continue;
+    // Every outcome that can still win must be tradable. Placeholder outcomes (listed but
+    // not active) may be activated later, and a paused book (acceptingOrders false) cannot
+    // be bought. Skip rather than report a non-executable gap.
+    if (all.some((m) => !m.closed && !tradable(m))) continue;
     const markets = all.filter(tradable);
     if (markets.length < minOutcomes) continue;
     const quotes = markets.map(yesQuote);

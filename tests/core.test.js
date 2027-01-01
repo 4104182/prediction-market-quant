@@ -171,6 +171,13 @@ const EVENTS = [
     market('C', 0.26, 0.27, '2026-12-30T00:00:00Z'),
     market('Old loser', null, null, '2026-12-30T00:00:00Z', { closed: true }),
   ] },
+  // C can still win, but its book is paused: A, B and D alone do not cover the event.
+  { title: 'Paused event', slug: 'paused', negRisk: true, markets: [
+    market('A', 0.29, 0.3, '2026-12-30T00:00:00Z'),
+    market('B', 0.24, 0.25, '2026-12-30T00:00:00Z'),
+    market('C', 0.29, 0.3, '2026-12-30T00:00:00Z', { acceptingOrders: false }),
+    market('D', 0.14, 0.15, '2026-12-30T00:00:00Z'),
+  ] },
 ];
 
 test('scanner certainty filters and values', () => {
@@ -189,6 +196,7 @@ test('scanner mispricing flags gaps and skips placeholder events', () => {
   const titles = rows.map((r) => r.event);
   assert.ok(titles.includes('Gap event'));
   assert.ok(!titles.includes('Placeholder event'));
+  assert.ok(!titles.includes('Paused event'));
   assert.equal(rows[0].event, 'Gap event');
   assert.equal(rows.find((r) => r.event === 'Gap event').buyAllYesArbitrage, true);
   const fair = rows.find((r) => r.event === 'Fair event');

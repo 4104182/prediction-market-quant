@@ -18,7 +18,7 @@ Both implementations use the same formulas and are checked by their own test sui
 git clone https://github.com/StaRKCrypto/prediction-market-quant.git
 cd prediction-market-quant
 
-node --test tests/core.test.js          # JavaScript tests
+node --test tests/*.test.js            # JavaScript tests
 python3 -m unittest discover -s tests   # Python tests
 ```
 
@@ -101,7 +101,7 @@ node js/cli.js scan --mode mispricing --json
 The scanner reads active events from the public Polymarket Gamma API (`gamma-api.polymarket.com`). It places no orders and needs no key. It reports:
 
 - **Certainty candidates**: outcomes whose best ask is between `--min-price` and `--max-price` (default 0.95 to 0.99), ending within `--max-days`, ranked by fee-adjusted simple APR. The NO ask is taken as `1 - YES best bid`.
-- **Mispricings**: neg-risk events, where exactly one outcome wins, in which buying every YES at the best ask costs less than 1.00, or selling every YES at the best bid returns more than 1.00, after the market's taker fee. Events with placeholder outcomes that are listed but not active are skipped, because the set of outcomes may still change.
+- **Mispricings**: neg-risk events, where exactly one outcome wins, in which buying every YES at the best ask costs less than 1.00, or selling every YES at the best bid returns more than 1.00, after the market's taker fee. Events with placeholder outcomes that are listed but not active, or with an open outcome that is not accepting orders, are skipped, because the tradable outcomes do not cover every possible result.
 
 Results use top-of-book prices and do not check depth. Treat them as candidates and read the resolution rules before acting.
 

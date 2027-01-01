@@ -49,10 +49,22 @@ EVENTS = [
         market("C", 0.26, 0.27, "2026-12-30T00:00:00Z"),
         market("Old loser", None, None, "2026-12-30T00:00:00Z", closed=True),
     ]},
+    # C can still win, but its book is paused: A, B and D alone do not cover the event.
+    {"title": "Paused event", "slug": "paused", "negRisk": True, "markets": [
+        market("A", 0.29, 0.30, "2026-12-30T00:00:00Z"),
+        market("B", 0.24, 0.25, "2026-12-30T00:00:00Z"),
+        market("C", 0.29, 0.30, "2026-12-30T00:00:00Z", acceptingOrders=False),
+        market("D", 0.14, 0.15, "2026-12-30T00:00:00Z"),
+    ]},
 ]
 
 
 class ScannerTest(unittest.TestCase):
+    def test_paused_outcome_is_not_reported_as_a_gap(self):
+        titles = [r["event"] for r in scanner.mispricing_candidates(EVENTS)]
+        self.assertNotIn("Paused event", titles)
+        self.assertIn("Fair event", titles)  # a closed outcome can no longer win
+
     def test_certainty_filters(self):
         rows = scanner.certainty_candidates(EVENTS, now=NOW)
         names = sorted((r["question"], r["side"]) for r in rows)

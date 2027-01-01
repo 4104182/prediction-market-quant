@@ -23,9 +23,20 @@ def _floats(text: str) -> List[float]:
     return values
 
 
+def _json_ready(obj):
+    """JSON has no infinity: print null for unbounded values, as the JavaScript CLI does."""
+    if isinstance(obj, float):
+        return obj if math.isfinite(obj) else None
+    if isinstance(obj, dict):
+        return {k: _json_ready(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_json_ready(v) for v in obj]
+    return obj
+
+
 def _print(obj, as_json: bool) -> None:
     if as_json:
-        print(json.dumps(obj, indent=2, default=str, allow_nan=False))
+        print(json.dumps(_json_ready(obj), indent=2, default=str, allow_nan=False))
         return
     if isinstance(obj, dict):
         for k, v in obj.items():
@@ -157,7 +168,7 @@ def _scan(a) -> int:
     if a.mode in ("mispricing", "both"):
         result["mispricing"] = scanner.mispricing_candidates(events, use_fees=not a.no_fees)
     if a.json:
-        print(json.dumps(result, indent=2, allow_nan=False))
+        print(json.dumps(_json_ready(result), indent=2, allow_nan=False))
         return 0
     print(f"Fetched {len(events)} active Polymarket events (read-only, public Gamma API).")
     if "certainty" in result:

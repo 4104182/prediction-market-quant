@@ -7,7 +7,7 @@ Thanks for contributing! This library provides zero-dependency JavaScript and Py
 ```bash
 git clone https://github.com/StaRKCrypto/prediction-market-quant.git
 cd prediction-market-quant
-node --test tests/core.test.js          # JavaScript tests
+node --test tests/*.test.js            # JavaScript tests
 python3 -m unittest discover -s tests   # Python tests
 ```
 
