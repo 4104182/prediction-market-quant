@@ -12,9 +12,12 @@ const pmq = require('./index.js');
 const GAMMA_EVENTS_URL = 'https://gamma-api.polymarket.com/events';
 const USER_AGENT = 'prediction-market-quant/0.1 (+https://github.com/StaRKCrypto/prediction-market-quant)';
 
-async function fetchEvents({ maxEvents = 500, pageSize = 100, baseUrl = GAMMA_EVENTS_URL, fetchImpl = fetch } = {}) {
+async function fetchEvents({ maxEvents = 500, pageSize = 100, baseUrl = GAMMA_EVENTS_URL, fetchImpl = fetch, timeoutMs = 30000 } = {}) {
   if (!Number.isInteger(maxEvents) || maxEvents < 0) throw new RangeError('maxEvents must be a non-negative integer');
   if (!Number.isInteger(pageSize) || pageSize < 1) throw new RangeError('pageSize must be a positive integer');
+  if (typeof timeoutMs !== 'number' || !Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    throw new RangeError('timeoutMs must be a positive finite number');
+  }
   const events = [];
   let offset = 0;
   while (events.length < maxEvents) {
@@ -27,9 +30,19 @@ async function fetchEvents({ maxEvents = 500, pageSize = 100, baseUrl = GAMMA_EV
       order: 'volume24hr',
       ascending: 'false',
     });
-    const res = await fetchImpl(`${baseUrl}?${query}`, { headers: { 'User-Agent': USER_AGENT, 'Accept-Encoding': 'gzip' } });
-    if (!res.ok) throw new Error(`Gamma API returned HTTP ${res.status}`);
-    const page = await res.json();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(new Error(`Gamma API request timed out after ${timeoutMs}ms`)), timeoutMs);
+    let page;
+    try {
+      const res = await fetchImpl(`${baseUrl}?${query}`, {
+        headers: { 'User-Agent': USER_AGENT, 'Accept-Encoding': 'gzip' },
+        signal: controller.signal,
+      });
+      if (!res.ok) throw new Error(`Gamma API returned HTTP ${res.status}`);
+      page = await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
     if (!Array.isArray(page) || page.length === 0) break;
     events.push(...page);
     if (page.length < limit) break;
